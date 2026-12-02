@@ -1,0 +1,78 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block page_title %}Import par ISBN (Open Library){% endblock %}
+
+{% block main %}
+{% set fieldLabels = {title: 'Titre', publisher: 'Éditeur', year: 'Année', pages: 'Pages', cover: 'Couverture', authors: 'Auteurs'} %}
+<div class="card mb-4"><div class="card-body">
+    <form method="post" enctype="multipart/form-data">
+        <input type="hidden" name="_token" value="{{ csrf_token('isbn_import') }}">
+        <div class="row g-3">
+            <div class="col-lg-6">
+                <label class="form-label">ISBN (un seul, ou une liste : un par ligne, virgules acceptées)</label>
+                <textarea name="isbns" class="form-control" rows="6" placeholder="9782070360024&#10;978-2-07-036822-8&#10;2253004227"></textarea>
+                <div class="form-text">ISBN-10 ou ISBN-13, avec ou sans tirets. Max. 200 par lot.</div>
+            </div>
+            <div class="col-lg-6">
+                <label class="form-label">… ou fichier texte / CSV d'ISBN</label>
+                <input type="file" name="fichier" class="form-control" accept=".txt,.csv">
+                <div class="row g-2 mt-2">
+                    <div class="col"><label class="form-label">Créer des exemplaires à</label>
+                        <select name="site" class="form-select">
+                            <option value="">— aucun exemplaire —</option>
+                            {% for s in sites %}<option value="{{ s.id }}" {{ defaultSite and defaultSite.id == s.id ? 'selected' }}>{{ s.name }}</option>{% endfor %}
+                        </select></div>
+                    <div class="col"><label class="form-label">Nombre par titre</label>
+                        <input type="number" name="exemplaires" class="form-control" value="1" min="0" max="10"></div>
+                </div>
+                <button class="btn btn-primary mt-3"><i class="fa fa-cloud-arrow-down"></i> Interroger Open Library et créer les fiches</button>
+            </div>
+        </div>
+    </form>
+</div></div>
+
+{% if results %}
+    {% set created = results|filter(r => r.success)|length %}
+    <p><strong>{{ results|length }}</strong> ISBN traités : {{ created }} fiche(s) créée(s).</p>
+    <table class="table">
+        <thead><tr><th>Saisie</th><th>Statut</th><th>Notice</th><th>À vérifier</th></tr></thead>
+        <tbody>
+        {% for r in results %}
+            <tr>
+                <td><code>{{ r.input }}</code>{% if r.isbn and r.isbn != r.input %}<br><small class="text-muted">{{ r.isbn }}</small>{% endif %}</td>
+                <td>
+                    {% set cls = {'créée': 'success', 'déjà au catalogue': 'info', 'introuvable': 'warning', 'ISBN invalide': 'danger'}[r.status] %}
+                    <span class="badge bg-{{ cls }}">{{ r.status }}</span>
+                    {% if r.newWork %}<br><small>nouvelle œuvre</small>{% elseif r.success %}<br><small>rattachée à une œuvre existante</small>{% endif %}
+                    {% if r.copiesCreated %}<br><small>{{ r.copiesCreated }} exemplaire(s)</small>{% endif %}
+                </td>
+                <td>
+                    {% if r.edition %}
+                        <div class="d-flex gap-2">
+                            {% if r.edition.coverUrl %}<img src="{{ r.edition.coverUrl }}" alt="" style="height:60px">{% endif %}
+                            <div><a href="{{ path('admin_edition_edit', {entityId: r.edition.id}) }}">{{ r.edition.displayTitle }}</a><br>
+                                <small>{{ r.edition.work.creatorsLabel }} — {{ r.edition.publisher ?? '?' }}, {{ r.edition.publicationYear ?? '?' }}</small></div>
+                        </div>
+                    {% else %}{{ r.message }}{% endif %}
+                </td>
+                <td>
+                    {% if r.missing %}<div class="text-warning"><i class="fa fa-triangle-exclamation"></i> Manquant chez Open Library : {{ r.missing|join(', ') }}</div>{% endif %}
+                    {% if r.differences %}
+                        <form method="post" action="{{ path('admin_isbn_import_apply', {id: r.edition.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('apply' ~ r.edition.id) }}">
+                            <table class="table table-sm mb-1"><tr><th></th><th>Catalogue</th><th>Open Library</th></tr>
+                            {% for field, d in r.differences %}
+                                <tr><td>{% if field in ['publisher', 'year', 'pages', 'cover'] %}<input type="checkbox" name="champs[]" value="{{ field }}"> {% endif %}{{ fieldLabels[field] }}</td>
+                                    <td>{{ field == 'cover' ? (d.catalogue ? 'oui' : '—') : (d.catalogue ?? '—') }}</td><td>{{ field == 'cover' ? 'disponible' : d.openlibrary }}</td></tr>
+                            {% endfor %}
+                            </table>
+                            <button class="btn btn-sm btn-secondary">Appliquer la sélection</button>
+                        </form>
+                    {% elseif r.status == 'déjà au catalogue' %}<small>{{ r.message ?? 'Fiche locale identique à Open Library.' }}</small>{% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endif %}
+{% endblock %}

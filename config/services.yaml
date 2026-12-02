@@ -10,6 +10,7 @@ parameters:
     # Règles réseau (cf. docs/DECISIONS.md)
     app.hold_days: 7          # jours de mise de côté d'un document réservé
     app.blocking_debt: 500    # centimes impayés au-delà desquels prêts et réservations sont bloqués
+    openlibrary_default: 'https://openlibrary.org'
 
 services:
     # default configuration for services in *this* file
