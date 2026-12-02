@@ -1,0 +1,5 @@
+{% if edition.coverUrl %}
+    <img class="cover" src="{{ edition.coverUrl }}" alt="Couverture de {{ edition.displayTitle }}" loading="lazy">
+{% else %}
+    <div class="cover cover-{{ edition.work.type.value }}"><span>{{ edition.work.type.label }}</span><strong>{{ edition.displayTitle|length > 40 ? edition.displayTitle|slice(0, 40) ~ '…' : edition.displayTitle }}</strong></div>
+{% endif %}

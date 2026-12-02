@@ -1,0 +1,42 @@
+{% extends 'base.html.twig' %}
+{% block title %}Catalogue{% endblock %}
+{% block body %}
+<form class="search" method="get">
+    <input type="search" name="q" value="{{ app.request.query.get('q') }}" placeholder="Titre, auteur, ISBN, éditeur…" autofocus>
+    <select name="type"><option value="">Tous types</option>
+        {% for t in types %}<option value="{{ t.value }}" {{ app.request.query.get('type') == t.value ? 'selected' }}>{{ t.label }}</option>{% endfor %}
+    </select>
+    <select name="site"><option value="">Tous les sites</option>
+        {% for s in sites %}<option value="{{ s.id }}" {{ app.request.query.get('site') == s.id ? 'selected' }}>{{ s.name }}</option>{% endfor %}
+    </select>
+    <label class="inline"><input type="checkbox" name="dispo" value="1" {{ app.request.query.get('dispo') ? 'checked' }}> Disponible</label>
+    <button class="btn">Rechercher</button>
+</form>
+
+<p class="muted">{{ total }} document{{ total > 1 ? 's' }}</p>
+<div class="grid">
+    {% for e in results %}
+        {% set available = e.copies|filter(c => c.status.value == 'disponible')|length %}
+        <a class="item" href="{{ path('app_document', {id: e.id}) }}">
+            {% include 'catalogue/_cover.html.twig' with {edition: e} %}
+            <div class="meta">
+                <strong>{{ e.displayTitle }}</strong>
+                <span>{{ e.work.creatorsLabel }}</span>
+                <small>{{ e.publisher }}{{ e.publicationYear ? ', ' ~ e.publicationYear }}</small>
+                <span class="badge {{ available ? 'ok' : 'ko' }}">{{ available ? available ~ ' disponible' ~ (available > 1 ? 's') : 'Indisponible' }}</span>
+            </div>
+        </a>
+    {% else %}
+        <p>Aucun résultat.</p>
+    {% endfor %}
+</div>
+
+{% if pages > 1 %}
+<nav class="pager">
+    {% set params = app.request.query.all %}
+    {% if page > 1 %}<a href="{{ path('app_catalogue', params|merge({page: page - 1})) }}">← Précédent</a>{% endif %}
+    <span>Page {{ page }} / {{ pages }}</span>
+    {% if page < pages %}<a href="{{ path('app_catalogue', params|merge({page: page + 1})) }}">Suivant →</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

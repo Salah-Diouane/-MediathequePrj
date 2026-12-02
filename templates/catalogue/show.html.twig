@@ -1,0 +1,51 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ edition.displayTitle }}{% endblock %}
+{% block body %}
+<p><a href="{{ path('app_catalogue') }}">← Retour au catalogue</a></p>
+<article class="doc">
+    {% include 'catalogue/_cover.html.twig' %}
+    <div>
+        <h1>{{ edition.displayTitle }}</h1>
+        {% if edition.work.originalTitle %}<p class="muted">Titre original : {{ edition.work.originalTitle }}</p>{% endif %}
+        <dl>
+            {% for c in edition.work.contributions %}<dt>{{ c.role.label }}</dt><dd>{{ c.contributor.name }}</dd>{% endfor %}
+            {% for c in edition.contributions %}<dt>{{ c.role.label }}</dt><dd>{{ c.contributor.name }}</dd>{% endfor %}
+            <dt>Type</dt><dd>{{ edition.work.type.label }}{{ edition.work.genre ? ' · ' ~ edition.work.genre }}</dd>
+            {% if edition.publisher %}<dt>Éditeur</dt><dd>{{ edition.publisher }}{{ edition.collectionName ? ' — ' ~ edition.collectionName }}</dd>{% endif %}
+            {% if edition.publicationYear %}<dt>Année</dt><dd>{{ edition.publicationYear }}{{ edition.work.firstPublicationYear and edition.work.firstPublicationYear != edition.publicationYear ? ' (1re parution ' ~ edition.work.firstPublicationYear ~ ')' }}</dd>{% endif %}
+            {% if edition.isbn %}<dt>ISBN</dt><dd>{{ edition.isbn }}</dd>{% endif %}
+            {% if edition.pageCount %}<dt>Pages</dt><dd>{{ edition.pageCount }}</dd>{% endif %}
+            {% if edition.duration %}<dt>Durée</dt><dd>{{ edition.duration }} min</dd>{% endif %}
+        </dl>
+        {% if edition.work.summary %}<p>{{ edition.work.summary }}</p>{% endif %}
+
+        <h2>Disponibilité</h2>
+        <table class="table">
+            <tr><th>Site</th><th>Exemplaires</th><th>Disponibles en rayon</th></tr>
+            {% for a in availability %}<tr><td>{{ a.site.name }}</td><td>{{ a.total }}</td><td>{{ a.available }}</td></tr>{% else %}<tr><td colspan="3">Aucun exemplaire.</td></tr>{% endfor %}
+        </table>
+        {% if waiting %}<p class="muted">{{ waiting }} personne{{ waiting > 1 ? 's' }} en file d'attente.</p>{% endif %}
+
+        {% if myReservation %}
+            <div class="flash flash-info">Vous avez réservé ce document : {{ myReservation.status.label }}{% if myReservation.holdUntil %} (jusqu'au {{ myReservation.holdUntil|date('d/m/Y') }}){% endif %}.</div>
+        {% elseif member %}
+            <form class="reserve" method="post" action="{{ path('app_document_reserve', {id: edition.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('reserve' ~ edition.id) }}">
+                <label>Retrait à
+                    <select name="site">{% for s in sites %}<option value="{{ s.id }}" {{ s.id == member.homeSite.id ? 'selected' }}>{{ s.name }}</option>{% endfor %}</select>
+                </label>
+                <button class="btn">Réserver</button>
+            </form>
+            <p class="muted small">Réservable depuis n'importe quel site : si le document est ailleurs, il vous est apporté par la navette.</p>
+        {% elseif not app.user %}
+            <p><a href="{{ path('app_login') }}">Connectez-vous</a> pour réserver ce document.</p>
+        {% endif %}
+
+        {% set others = edition.work.editions|filter(o => o.id != edition.id) %}
+        {% if others|length %}
+            <h2>Autres éditions de cette œuvre</h2>
+            <ul>{% for o in others %}<li><a href="{{ path('app_document', {id: o.id}) }}">{{ o }}</a>{% for c in o.contributions %} — {{ c.role.label|lower }} : {{ c.contributor.name }}{% endfor %}</li>{% endfor %}</ul>
+        {% endif %}
+    </div>
+</article>
+{% endblock %}

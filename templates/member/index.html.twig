@@ -1,0 +1,66 @@
+{% extends 'base.html.twig' %}
+{% block title %}Mon espace{% endblock %}
+{% block body %}
+<h1>Bonjour {{ member.firstName }}</h1>
+<p class="muted">Carte {{ member.cardNumber }} · Formule {{ member.plan.name }} ({{ member.plan.maxLoans }} prêts, {{ member.plan.loanDurationDays }} jours) · abonnement valable jusqu'au {{ member.subscriptionEnd|date('d/m/Y') }}</p>
+{% for reason in blocking %}<div class="flash flash-danger">{{ reason }}</div>{% endfor %}
+
+<h2>Prêts en cours ({{ loans|length }} / {{ member.plan.maxLoans }})</h2>
+<table class="table">
+    <tr><th>Document</th><th>Emprunté le</th><th>À rendre le</th><th>Prolongations</th><th></th></tr>
+    {% for l in loans %}
+        <tr class="{{ l.isOverdue(now) ? 'late' }}">
+            <td><a href="{{ path('app_document', {id: l.copy.edition.id}) }}">{{ l.copy.edition.displayTitle }}</a></td>
+            <td>{{ l.loanedAt|date('d/m/Y') }}</td>
+            <td>{{ l.dueAt|date('d/m/Y') }}{% if l.isOverdue(now) %} <strong>— en retard de {{ l.getDaysLate(now) }} j</strong>{% endif %}</td>
+            <td>{{ l.renewalCount }} / {{ member.plan.maxRenewals }}</td>
+            <td>
+                <form method="post" action="{{ path('member_renew', {id: l.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('renew' ~ l.id) }}">
+                    <button class="btn-sm">Prolonger</button>
+                </form>
+            </td>
+        </tr>
+    {% else %}<tr><td colspan="5">Aucun prêt en cours.</td></tr>{% endfor %}
+</table>
+
+<h2>Réservations</h2>
+<table class="table">
+    <tr><th>Document</th><th>Retrait</th><th>État</th><th></th></tr>
+    {% for r in reservations %}
+        <tr>
+            <td><a href="{{ path('app_document', {id: r.edition.id}) }}">{{ r.edition.displayTitle }}</a></td>
+            <td>{{ r.pickupSite.name }}</td>
+            <td>
+                {% if r.status.value == 'en_attente' %}En attente — position {{ positions[r.id] }} dans la file
+                {% elseif r.status.value == 'prete' %}<strong>À retirer avant le {{ r.holdUntil|date('d/m/Y') }}</strong>
+                {% else %}{{ r.status.label }}{% endif %}
+            </td>
+            <td>
+                <form method="post" action="{{ path('member_cancel', {id: r.id}) }}" onsubmit="return confirm('Annuler cette réservation ?')">
+                    <input type="hidden" name="_token" value="{{ csrf_token('cancel' ~ r.id) }}">
+                    <button class="btn-sm btn-ghost">Annuler</button>
+                </form>
+            </td>
+        </tr>
+    {% else %}<tr><td colspan="4">Aucune réservation.</td></tr>{% endfor %}
+</table>
+
+{% set unpaid = penalties|filter(p => not p.paid) %}
+{% if unpaid|length %}
+<h2>Pénalités à régler</h2>
+<table class="table">
+    {% for p in unpaid %}<tr><td>{{ p.createdAt|date('d/m/Y') }}</td><td>{{ p.label }}</td><td>{{ (p.amount / 100)|number_format(2, ',', ' ') }} €</td></tr>{% endfor %}
+    <tr><th colspan="2">Total</th><th>{{ (member.unpaidPenaltiesTotal / 100)|number_format(2, ',', ' ') }} €</th></tr>
+</table>
+<p class="muted small">À régler à l'accueil d'une médiathèque.</p>
+{% endif %}
+
+<h2>Historique</h2>
+<table class="table">
+    <tr><th>Document</th><th>Emprunté le</th><th>Rendu le</th></tr>
+    {% for l in history %}
+        <tr><td>{{ l.copy.edition.displayTitle }}</td><td>{{ l.loanedAt|date('d/m/Y') }}</td><td>{{ l.returnedAt|date('d/m/Y') }}{% if l.lost %} (perdu){% endif %}</td></tr>
+    {% else %}<tr><td colspan="3">Pas encore d'historique.</td></tr>{% endfor %}
+</table>
+{% endblock %}

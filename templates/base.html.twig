@@ -1,23 +1,35 @@
 <!DOCTYPE html>
-<html>
-    <head>
-        <meta charset="UTF-8">
-        <title>{% block title %}Welcome!{% endblock %}</title>
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>⚫️</text><text y=%221.3em%22 x=%220.2em%22 font-size=%2276%22 fill=%22%23fff%22>sf</text></svg>">
-        {% block stylesheets %}
-        {% endblock %}
-
-        {% block javascripts %}
-        {% endblock %}
-
-        {% set frankenphp_hot_reload = app.request.server.get('FRANKENPHP_HOT_RELOAD') %}
-        {% if frankenphp_hot_reload %}
-        <meta name="frankenphp-hot-reload:url" content="{{ frankenphp_hot_reload }}">
-        <script src="https://cdn.jsdelivr.net/npm/idiomorph"></script>
-        <script src="https://cdn.jsdelivr.net/npm/frankenphp-hot-reload/+esm" type="module"></script>
-        {% endif %}
-    </head>
-    <body>
-        {% block body %}{% endblock %}
-    </body>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Catalogue{% endblock %} — Médiathèques du réseau</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📚</text></svg>">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+</head>
+<body>
+<header class="topbar">
+    <div class="wrap">
+        <a class="brand" href="{{ path('app_catalogue') }}">📚 Médiathèques <span>Centre-ville · Les Oliviers</span></a>
+        <nav>
+            <a href="{{ path('app_catalogue') }}">Catalogue</a>
+            {% if is_granted('ROLE_MEMBER') %}<a href="{{ path('member_space') }}">Mon espace</a>{% endif %}
+            {% if is_granted('ROLE_LIBRARIAN') %}<a href="{{ path('admin') }}">Back-office</a>{% endif %}
+            {% if app.user %}
+                <span class="who">{{ app.user.displayName }}</span>
+                <a href="{{ path('app_logout') }}">Déconnexion</a>
+            {% else %}
+                <a class="btn-sm" href="{{ path('app_login') }}">Connexion</a>
+            {% endif %}
+        </nav>
+    </div>
+</header>
+<main class="wrap">
+    {% for type, messages in app.flashes %}
+        {% for m in messages %}<div class="flash flash-{{ type }}">{{ m }}</div>{% endfor %}
+    {% endfor %}
+    {% block body %}{% endblock %}
+</main>
+<footer class="wrap footer">Réseau des médiathèques — projet de démonstration PFE Challenge EMC</footer>
+</body>
 </html>
