@@ -2,9 +2,13 @@
 set -e
 cd /var/www/html
 
-if [ ! -f vendor/autoload_runtime.php ]; then
-    echo "[entrypoint] composer install..."
-    composer install --no-interaction --prefer-dist --no-progress
+# Dépendances : no-op si à jour ; quelques tentatives si le réseau est capricieux.
+if ! composer install --no-interaction --prefer-dist --no-progress --no-scripts -q; then
+    for i in 1 2 3; do
+        echo "[entrypoint] composer install a échoué, nouvel essai ($i/3)..."
+        sleep 5
+        composer install --no-interaction --prefer-dist --no-progress --no-scripts -q && break
+    done
 fi
 
 echo "[entrypoint] attente de MySQL..."
@@ -12,19 +16,20 @@ until php -r 'try { new PDO("mysql:host=" . getenv("DB_HOST") . ";port=3306", ge
     sleep 2
 done
 
-if [ -f bin/console ] && php bin/console list doctrine >/dev/null 2>&1; then
-    php bin/console doctrine:database:create --if-not-exists --no-interaction
-    if [ -d migrations ] && ls migrations/*.php >/dev/null 2>&1; then
-        php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
-    fi
-    if [ "${LOAD_DEMO_DATA:-1}" = "1" ] && php bin/console list app 2>/dev/null | grep -q "app:demo:load"; then
-        php bin/console app:demo:load --if-empty
-    fi
+# Cache reconstruit à chaque démarrage (routes EasyAdmin, code monté en volume)
+rm -rf "var/cache/${APP_ENV:-dev}"
+php bin/console cache:warmup -q
+# Assets des bundles (EasyAdmin) : public/bundles n'est pas versionné
+php bin/console assets:install public -q
+
+echo "[entrypoint] base de données et migrations..."
+php bin/console doctrine:database:create --if-not-exists --no-interaction -q
+php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
+
+if [ "${LOAD_DEMO_DATA:-1}" = "1" ]; then
+    php bin/console app:demo:load --if-empty
 fi
 
-# Cache reconstruit à chaque démarrage (routes EasyAdmin, code monté en volume)
-rm -rf var/cache/${APP_ENV:-dev}
-php bin/console cache:warmup -q || true
-
-mkdir -p var && chown -R www-data:www-data var || true
+mkdir -p var && chown -R www-data:www-data var
+echo "[entrypoint] prêt : http://localhost:${APP_PORT:-8080}"
 exec "$@"

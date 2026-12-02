@@ -11,6 +11,7 @@ services:
       DB_PASSWORD: ${MYSQL_PASSWORD:-mediatheque}
       DATABASE_URL: mysql://${MYSQL_USER:-mediatheque}:${MYSQL_PASSWORD:-mediatheque}@db:3306/${MYSQL_DATABASE:-mediatheque}?serverVersion=8.0.40&charset=utf8mb4
       LOAD_DEMO_DATA: ${LOAD_DEMO_DATA:-1}
+      APP_PORT: ${APP_PORT:-8080}
     volumes:
       - ./:/var/www/html
       # vendor/ et var/ dans des volumes Docker : beaucoup plus rapide que le bind mount sous Windows/macOS
