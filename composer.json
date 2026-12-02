@@ -77,7 +77,8 @@
         ],
         "post-update-cmd": [
             "@auto-scripts"
-        ]
+        ],
+        "test": "rm -rf var/cache/test && php bin/console cache:warmup --env=test -q && php bin/console doctrine:database:create --if-not-exists --env=test -q && php bin/console doctrine:schema:drop --force --full-database --env=test -q && php bin/console doctrine:schema:create --env=test -q && php bin/phpunit"
     },
     "conflict": {
         "symfony/symfony": "*"
