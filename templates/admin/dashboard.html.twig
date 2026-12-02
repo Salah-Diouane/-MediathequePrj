@@ -1,0 +1,46 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block page_title %}Tableau de bord{% endblock %}
+
+{% block main %}
+<div class="kpi-grid">
+    <div class="kpi"><span>{{ kpis.activeLoans }}</span>prêts en cours</div>
+    <div class="kpi kpi-danger"><span>{{ kpis.overdueLoans }}</span>en retard</div>
+    <div class="kpi kpi-warning"><span>{{ kpis.readyReservations }}</span>réservations à retirer</div>
+    <div class="kpi"><span>{{ kpis.waitingReservations }}</span>réservations en file</div>
+    <div class="kpi kpi-info"><span>{{ kpis.pendingTransfers }}</span>navettes en cours</div>
+    <div class="kpi"><span>{{ kpis.copies }}</span>exemplaires au fonds</div>
+    <div class="kpi"><span>{{ kpis.members }}</span>adhérents actifs</div>
+    <div class="kpi"><span>{{ (kpis.unpaidPenalties / 100)|number_format(2, ',', ' ') }} €</span>pénalités impayées</div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-lg-8">
+        <h2 class="h5">Retards les plus anciens</h2>
+        <table class="table table-sm">
+            <thead><tr><th>Document</th><th>Adhérent</th><th>Échéance</th><th></th></tr></thead>
+            <tbody>
+            {% for loan in overdue %}
+                <tr>
+                    <td>{{ loan.copy.edition.displayTitle }} <small class="text-muted">{{ loan.copy.barcode }}</small></td>
+                    <td>{{ loan.member.fullName }} <small class="text-muted">{{ loan.member.cardNumber }}</small></td>
+                    <td class="text-danger">{{ loan.dueAt|date('d/m/Y') }}</td>
+                    <td><a href="{{ path('admin_circulation_index', {carte: loan.member.cardNumber}) }}">Guichet</a></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4">Aucun retard.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="col-lg-4">
+        <h2 class="h5">Raccourcis</h2>
+        <ul class="list-unstyled shortcuts">
+            <li><a href="{{ path('admin_circulation_index') }}"><i class="fa fa-barcode"></i> Guichet prêt / retour</a></li>
+            <li><a href="{{ path('admin_transfer_index') }}"><i class="fa fa-truck"></i> Navettes à réceptionner</a></li>
+            <li><a href="{{ path('admin_isbn_import_index') }}"><i class="fa fa-cloud-arrow-down"></i> Ajouter des livres par ISBN</a></li>
+            <li><a href="{{ path('admin_stats_index') }}"><i class="fa fa-chart-column"></i> Statistiques</a></li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

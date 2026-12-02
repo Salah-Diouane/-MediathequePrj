@@ -1,0 +1,60 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block page_title %}Statistiques{% endblock %}
+
+{% block page_actions %}
+    <form method="get" class="d-flex gap-2 align-items-center">
+        <label>Période</label>
+        <select name="mois" class="form-select form-select-sm" onchange="this.form.submit()">
+            {% for m in [3, 6, 12, 24] %}<option value="{{ m }}" {{ m == months ? 'selected' }}>{{ m }} derniers mois</option>{% endfor %}
+        </select>
+    </form>
+{% endblock %}
+
+{% block main %}
+{% set labels = {livre: 'Livres', bd: 'BD', dvd: 'DVD'} %}
+<h2 class="h5">Prêts par mois</h2>
+{% set maxM = max(perMonth|length ? perMonth : [1]) %}
+<div class="bars">
+    {% for month, n in perMonth %}
+        <div class="bar" title="{{ month }} : {{ n }} prêts"><div style="height: {{ (n / maxM * 100)|round }}%"></div><small>{{ month|slice(5, 2) }}/{{ month|slice(2, 2) }}</small><b>{{ n }}</b></div>
+    {% endfor %}
+</div>
+
+<div class="row mt-4">
+    <div class="col-lg-5">
+        <h2 class="h5">Taux de rotation ({{ months }} mois)</h2>
+        <p class="text-muted small">Nombre de prêts sur la période ÷ nombre d'exemplaires du fonds actif.</p>
+        <table class="table table-sm">
+            <thead><tr><th>Type</th><th>Site</th><th class="text-end">Exemplaires</th><th class="text-end">Prêts</th><th class="text-end">Rotation</th></tr></thead>
+            <tbody>
+            {% for r in rotation %}
+                <tr><td>{{ labels[r.type] ?? r.type }}</td><td>{{ r.site }}</td><td class="text-end">{{ r.copies }}</td><td class="text-end">{{ r.loans }}</td><td class="text-end"><strong>{{ r.rotation|number_format(2, ',') }}</strong></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="col-lg-7">
+        <h2 class="h5">Documents les plus empruntés ({{ months }} mois)</h2>
+        <table class="table table-sm">
+            <thead><tr><th>#</th><th>Titre</th><th>Type</th><th class="text-end">Ex.</th><th class="text-end">Prêts</th></tr></thead>
+            <tbody>
+            {% for t in top %}
+                <tr><td>{{ loop.index }}</td><td>{{ t.title }} <small class="text-muted">{{ t.publisher }}</small></td><td>{{ labels[t.type] ?? t.type }}</td><td class="text-end">{{ t.copies }}</td><td class="text-end"><strong>{{ t.loans }}</strong></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<h2 class="h5 mt-4">Documents jamais empruntés ({{ never|length }})</h2>
+<p class="text-muted small">Éditions au fonds dont aucun exemplaire n'a été prêté depuis l'ouverture : candidats à la mise en valeur ou au désherbage.</p>
+<table class="table table-sm">
+    <thead><tr><th>Titre</th><th>Type</th><th>Éditeur</th><th class="text-end">Ex.</th><th>Acquis le</th></tr></thead>
+    <tbody>
+    {% for n in never %}
+        <tr><td>{{ n.title }}</td><td>{{ labels[n.type] ?? n.type }}</td><td>{{ n.publisher }}</td><td class="text-end">{{ n.copies }}</td><td>{{ n.acquired ? n.acquired|date('d/m/Y') }}</td></tr>
+    {% else %}<tr><td colspan="5">Aucun.</td></tr>{% endfor %}
+    </tbody>
+</table>
+{% endblock %}

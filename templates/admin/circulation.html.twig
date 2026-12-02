@@ -1,0 +1,75 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block page_title %}Guichet — {{ site.name }}{% endblock %}
+
+{% block page_actions %}
+    <form method="get" class="d-flex gap-2">
+        <select name="site" class="form-select form-select-sm" onchange="this.form.submit()">
+            {% for s in sites %}<option value="{{ s.id }}" {{ s.id == site.id ? 'selected' }}>{{ s.name }}</option>{% endfor %}
+        </select>
+    </form>
+{% endblock %}
+
+{% block main %}
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card"><div class="card-body">
+            <h2 class="h5"><i class="fa fa-arrow-right-from-bracket"></i> Prêt</h2>
+            <form method="post" action="{{ path('admin_circulation_checkout') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('circulation') }}">
+                <input type="hidden" name="site" value="{{ site.id }}">
+                <div class="mb-2"><label class="form-label">N° de carte adhérent</label>
+                    <input name="carte" class="form-control" value="{{ member ? member.cardNumber }}" required placeholder="A000001"></div>
+                <div class="mb-2"><label class="form-label">Code-barres de l'exemplaire</label>
+                    <input name="code" class="form-control" required autofocus placeholder="CTR100001"></div>
+                <button class="btn btn-primary">Enregistrer le prêt</button>
+            </form>
+        </div></div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card"><div class="card-body">
+            <h2 class="h5"><i class="fa fa-arrow-right-to-bracket"></i> Retour</h2>
+            <form method="post" action="{{ path('admin_circulation_checkin') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('circulation') }}">
+                <input type="hidden" name="site" value="{{ site.id }}">
+                <div class="mb-2"><label class="form-label">Code-barres de l'exemplaire</label>
+                    <input name="code" class="form-control" required placeholder="CTR100001"></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" name="abime" value="1" id="abime">
+                    <label class="form-check-label" for="abime">Document abîmé</label></div>
+                <div class="row g-2 mb-2">
+                    <div class="col"><input name="montant" class="form-control form-control-sm" placeholder="Montant facturé (€)"></div>
+                    <div class="col form-check pt-1"><input class="form-check-input" type="checkbox" name="retirer" value="1" id="retirer">
+                        <label class="form-check-label" for="retirer">Irréparable : retirer</label></div>
+                </div>
+                <button class="btn btn-success">Enregistrer le retour</button>
+            </form>
+        </div></div>
+    </div>
+</div>
+
+<div class="card mt-4"><div class="card-body">
+    <form method="get" class="d-flex gap-2 mb-3">
+        <input type="hidden" name="site" value="{{ site.id }}">
+        <input name="carte" class="form-control" style="max-width:240px" placeholder="Consulter une carte adhérent" value="{{ member ? member.cardNumber }}">
+        <button class="btn btn-secondary">Afficher</button>
+    </form>
+    {% if member %}
+        <h3 class="h5">{{ member.fullName }} <small class="text-muted">{{ member.cardNumber }} · {{ member.plan.name }} · abonnement jusqu'au {{ member.subscriptionEnd|date('d/m/Y') }}</small></h3>
+        {% for reason in blocking %}<div class="alert alert-danger py-1 my-1">{{ reason }}</div>{% endfor %}
+        <p>Prêts : <strong>{{ memberLoans|length }} / {{ member.plan.maxLoans }}</strong> · Impayés : <strong>{{ (member.unpaidPenaltiesTotal / 100)|number_format(2, ',', ' ') }} €</strong></p>
+        <table class="table table-sm">
+            <thead><tr><th>Document</th><th>Code</th><th>Échéance</th><th>Prol.</th></tr></thead>
+            <tbody>
+            {% for l in memberLoans %}
+                <tr><td>{{ l.copy.edition.displayTitle }}</td><td>{{ l.copy.barcode }}</td>
+                    <td class="{{ l.dueAt < date() ? 'text-danger fw-bold' }}">{{ l.dueAt|date('d/m/Y') }}</td><td>{{ l.renewalCount }}</td></tr>
+            {% else %}<tr><td colspan="4">Aucun prêt en cours.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+        {% if memberReservations %}
+            <h4 class="h6">Réservations</h4>
+            <ul>{% for r in memberReservations %}<li>{{ r.edition.displayTitle }} — {{ r.status.label }}{% if r.assignedCopy %} ({{ r.assignedCopy.barcode }}){% endif %} — retrait {{ r.pickupSite.name }}</li>{% endfor %}</ul>
+        {% endif %}
+    {% endif %}
+</div></div>
+{% endblock %}
