@@ -58,7 +58,8 @@ class Copy
     private ?string $note = null;
 
     /** Verrou optimiste : deux guichets ne peuvent pas modifier le même exemplaire en même temps. */
-    #[ORM\Version, ORM\Column]
+    #[ORM\Version]
+    #[ORM\Column(type: 'integer')]
     private int $version = 1;
 
     public function __toString(): string
