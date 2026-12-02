@@ -18,6 +18,8 @@ use Symfony\Component\Clock\ClockInterface;
  */
 class ReservationService
 {
+    use TransactionalTrait;
+
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly ReservationRepository $reservations,
@@ -31,7 +33,7 @@ class ReservationService
 
     public function reserve(Member $member, Edition $edition, ?Site $pickupSite = null): Reservation
     {
-        return $this->em->wrapInTransaction(function () use ($member, $edition, $pickupSite): Reservation {
+        return $this->transactional(function () use ($member, $edition, $pickupSite): Reservation {
             $now = $this->clock->now();
             $pickupSite ??= $member->getHomeSite();
 
@@ -74,7 +76,7 @@ class ReservationService
 
     public function cancel(Reservation $reservation): void
     {
-        $this->em->wrapInTransaction(function () use ($reservation): void {
+        $this->transactional(function () use ($reservation): void {
             if (!$reservation->getStatus()->isActive()) {
                 throw new CirculationException('Cette réservation n\'est plus active.');
             }
@@ -96,7 +98,7 @@ class ReservationService
     {
         $expired = $this->reservations->findExpiredHolds($this->clock->now());
         foreach ($expired as $reservation) {
-            $this->em->wrapInTransaction(function () use ($reservation): void {
+            $this->transactional(function () use ($reservation): void {
                 $reservation->close(ReservationStatus::EXPIREE, $this->clock->now());
                 $this->em->flush();
                 if ($copy = $reservation->getAssignedCopy()) {

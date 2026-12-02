@@ -17,6 +17,8 @@ use Symfony\Component\Clock\ClockInterface;
  */
 class TransferService
 {
+    use TransactionalTrait;
+
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly CopyDispatcher $dispatcher,
@@ -27,7 +29,7 @@ class TransferService
     /** Rééquilibrage manuel : l'exemplaire change de site de rattachement. */
     public function rebalance(Copy $copy, Site $to): Transfer
     {
-        return $this->em->wrapInTransaction(function () use ($copy, $to): Transfer {
+        return $this->transactional(function () use ($copy, $to): Transfer {
             if ($copy->getStatus() !== CopyStatus::DISPONIBLE) {
                 throw new CirculationException('Seul un exemplaire disponible en rayon peut être transféré.');
             }
@@ -44,7 +46,7 @@ class TransferService
 
     public function receive(Transfer $transfer): string
     {
-        return $this->em->wrapInTransaction(function () use ($transfer): string {
+        return $this->transactional(function () use ($transfer): string {
             if ($transfer->getStatus() !== TransferStatus::EN_COURS) {
                 throw new CirculationException('Cette navette est déjà réceptionnée.');
             }

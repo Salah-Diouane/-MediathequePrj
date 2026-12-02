@@ -22,6 +22,8 @@ use Symfony\Component\Clock\ClockInterface;
  */
 class LoanService
 {
+    use TransactionalTrait;
+
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly LoanRepository $loans,
@@ -34,7 +36,7 @@ class LoanService
 
     public function checkout(Member $member, Copy $copy, Site $site): Loan
     {
-        return $this->em->wrapInTransaction(function () use ($member, $copy, $site): Loan {
+        return $this->transactional(function () use ($member, $copy, $site): Loan {
             $this->lock($copy);
             $now = $this->clock->now();
             $plan = $member->getPlan();
@@ -87,7 +89,7 @@ class LoanService
      */
     public function checkin(Copy $copy, Site $site, ?int $damageFee = null, bool $withdraw = false): ReturnResult
     {
-        return $this->em->wrapInTransaction(function () use ($copy, $site, $damageFee, $withdraw): ReturnResult {
+        return $this->transactional(function () use ($copy, $site, $damageFee, $withdraw): ReturnResult {
             $this->lock($copy);
             $loan = $this->loans->findActiveForCopy($copy);
             if (!$loan) {
@@ -118,7 +120,7 @@ class LoanService
 
     public function renew(Loan $loan): Loan
     {
-        return $this->em->wrapInTransaction(function () use ($loan): Loan {
+        return $this->transactional(function () use ($loan): Loan {
             $now = $this->clock->now();
             $member = $loan->getMember();
             $plan = $member->getPlan();
@@ -151,7 +153,7 @@ class LoanService
     /** Perte déclarée : le prêt est clos, le prix de remplacement et le retard échu sont facturés. */
     public function declareLost(Loan $loan): ReturnResult
     {
-        return $this->em->wrapInTransaction(function () use ($loan): ReturnResult {
+        return $this->transactional(function () use ($loan): ReturnResult {
             if (!$loan->isActive()) {
                 throw new CirculationException('Ce prêt est déjà clos.');
             }
@@ -174,7 +176,7 @@ class LoanService
     /** Fin de réparation : l'exemplaire revient dans le circuit (et peut servir une réservation). */
     public function markRepaired(Copy $copy): string
     {
-        return $this->em->wrapInTransaction(function () use ($copy): string {
+        return $this->transactional(function () use ($copy): string {
             if ($copy->getStatus() !== CopyStatus::EN_REPARATION) {
                 throw new CirculationException('Cet exemplaire n\'est pas en réparation.');
             }
