@@ -4,6 +4,7 @@ namespace App\Controller\Admin;
 
 use App\Entity\SubscriptionPlan;
 use App\Entity\User;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\BooleanField;
@@ -11,6 +12,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\MoneyField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 
+#[IsGranted(User::ROLE_ADMIN)]
 class SubscriptionPlanCrudController extends AbstractCrudController
 {
     public static function getEntityFqcn(): string
@@ -21,7 +23,7 @@ class SubscriptionPlanCrudController extends AbstractCrudController
     public function configureCrud(Crud $crud): Crud
     {
         return $crud->setEntityLabelInSingular('Formule')->setEntityLabelInPlural('Formules')
-            ->setEntityPermission(User::ROLE_ADMIN);
+            ;
     }
 
     public function configureFields(string $pageName): iterable

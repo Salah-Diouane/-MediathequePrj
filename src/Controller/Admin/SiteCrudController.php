@@ -4,10 +4,12 @@ namespace App\Controller\Admin;
 
 use App\Entity\Site;
 use App\Entity\User;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 
+#[IsGranted(User::ROLE_ADMIN)]
 class SiteCrudController extends AbstractCrudController
 {
     public static function getEntityFqcn(): string
@@ -17,7 +19,7 @@ class SiteCrudController extends AbstractCrudController
 
     public function configureCrud(Crud $crud): Crud
     {
-        return $crud->setEntityLabelInSingular('Site')->setEntityLabelInPlural('Sites')->setEntityPermission(User::ROLE_ADMIN);
+        return $crud->setEntityLabelInSingular('Site')->setEntityLabelInPlural('Sites');
     }
 
     public function configureFields(string $pageName): iterable

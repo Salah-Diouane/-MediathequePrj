@@ -1,11 +1,8 @@
-# Enable stateless CSRF protection for forms and logins/logouts
+# Jetons CSRF classiques (stockés en session) : le front n'utilise pas Stimulus,
+# les jetons « stateless » de la recette Flex nécessiteraient son contrôleur JS.
 framework:
     form:
         csrf_protection:
-            token_id: submit
-
+            enabled: true
     csrf_protection:
-        stateless_token_ids:
-            - submit
-            - authenticate
-            - logout
+        enabled: true

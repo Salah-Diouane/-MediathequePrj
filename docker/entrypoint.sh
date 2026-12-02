@@ -22,5 +22,9 @@ if [ -f bin/console ] && php bin/console list doctrine >/dev/null 2>&1; then
     fi
 fi
 
+# Cache reconstruit à chaque démarrage (routes EasyAdmin, code monté en volume)
+rm -rf var/cache/${APP_ENV:-dev}
+php bin/console cache:warmup -q || true
+
 mkdir -p var && chown -R www-data:www-data var || true
 exec "$@"
